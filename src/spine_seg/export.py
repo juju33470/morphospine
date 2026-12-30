@@ -16,6 +16,8 @@ def export_all(outdir, dendrite_mask, spine_mask, spacing, spine_rows, params):
             import trimesh
             trimesh.Trimesh().export(path)
     cols = ["length_um", "neck_radius_um", "head_radius_um", "head_neck_ratio", "mean_radius_um", "centroid_um"]
+    if params.get("method") == "shaft_first":
+        cols = ["length_um", "head_radius_um", "volume_um3", "centroid_um"]
     pd.DataFrame(spine_rows, columns=cols).to_csv(os.path.join(outdir, "spine_metrics.csv"), index=False)
     with open(os.path.join(outdir, "params_snapshot.json"), "w") as f:
         json.dump(params, f, indent=2, sort_keys=True)

@@ -5,3 +5,8 @@ spine_max_length_um: 3.0
 spine_min_head_radius_um: 0.25
 spine_head_neck_ratio: 1.3
 min_branch_length_um: 0.2
+method: branches  # or shaft_first (experimental)
+shaft_margin_um: 0.3
+shaft_min_axis_um: 5.0
+spine_min_volume_um3: 0.03
+spine_max_volume_um3: 6.0

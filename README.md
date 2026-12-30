@@ -65,3 +65,15 @@ The end-to-end test builds a synthetic dendrite (cylinder radius 0.5 um, height 
 ## Reproducibility
 
 Thresholds live in `config/default_params.yaml` and are versioned with the code; each run writes `params_snapshot.json`. The pipeline has no randomness and is deterministic for a given input and parameters.
+
+## Experimental: shaft-first method
+
+Set `method: shaft_first` in the YAML config. The dendritic shaft is rebuilt first and the remaining components are reported as spines.
+
+Evaluate against an Imaris Filament (TIFF input only):
+
+```bash
+python scripts/evaluate.py --ims file.ims --csv results/spine_metrics.csv --origin 0 0 0 --size 66 60 60
+```
+
+Requires `h5py`.

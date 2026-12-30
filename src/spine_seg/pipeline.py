@@ -5,6 +5,7 @@ import numpy as np
 import yaml
 from scipy import ndimage as ndi
 from . import io as sio
+from . import shaft
 from .classify import classify_branch
 from .export import export_all
 from .skeleton import branch_metrics, build_branches, compartment_masks, compute_skeleton
@@ -14,6 +15,8 @@ DEFAULTS = {
     "voxel_size_um": 0.1, "smooth_iterations": 2, "smooth_lambda": 0.5,
     "spine_max_length_um": 3.0, "spine_min_head_radius_um": 0.25,
     "spine_head_neck_ratio": 1.3, "min_branch_length_um": 0.2,
+    "method": "branches", "shaft_margin_um": 0.3, "shaft_min_axis_um": 5.0,
+    "spine_min_volume_um3": 0.03, "spine_max_volume_um3": 6.0,
 }
 
 
@@ -37,6 +40,13 @@ def run(input_path, outdir, config_path=None, voxel_size=None):
     )
     mask = np.pad(mask, 2)
     skel = compute_skeleton(mask)
+    sl = tuple(slice(2, -2) for _ in range(3))
+    if params["method"] == "shaft_first":
+        dend, spine, rows = shaft.segment(mask, skel, spacing, params)
+        for row in rows:
+            cen = (row.pop("centroid_vox") - 2) * np.asarray(spacing)
+            row["centroid_um"] = [round(float(c), 4) for c in cen]
+        return export_all(outdir, dend[sl], spine[sl], spacing, rows, params)
     edt = ndi.distance_transform_edt(mask, sampling=spacing)
     branches = build_branches(skel, spacing)
     labels = np.zeros(mask.shape, np.uint8)
@@ -58,7 +68,6 @@ def run(input_path, outdir, config_path=None, voxel_size=None):
             "centroid_um": [round(float(c), 4) for c in cen],
         })
     dend, spine = compartment_masks(mask, skel, labels)
-    sl = tuple(slice(2, -2) for _ in range(3))
     return export_all(outdir, dend[sl], spine[sl], spacing, rows, params)
 
 
