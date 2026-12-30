@@ -12,7 +12,7 @@ Reproducible geometric segmentation of dendrites versus dendritic spines from an
 
 ## Installation
 
-Python 3.12 requis. Environnement reproductible figé (recommandé) :
+Python 3.10 à 3.12 (testé en CI sur 3.10 et 3.12 ; 3.12 recommandé, et requis pour utiliser requirements-lock.txt). Environnement reproductible figé (recommandé) :
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements-lock.txt && pip install -e .[gui,test]

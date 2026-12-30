@@ -1,38 +1,55 @@
 import argparse
-from pathlib import Path
+import os
 
 import numpy as np
-from scipy import ndimage
+from scipy import ndimage as ndi
 from skimage.measure import marching_cubes
 
-from .classify import classify_branches
-from .export import write_outputs
-from .io import load_mask
+from . import io as sio
+from .classify import classify_branch
+from .export import export_all
 from .pipeline import load_params
 from .skeleton import branch_metrics, build_branches, compartment_masks, compute_skeleton
 
 
 def segment(mask, spacing, params):
-    vs = params["voxel_size_um"]
-    dist = ndimage.distance_transform_edt(mask)
+    mask = np.pad(mask, 2)
     skel = compute_skeleton(mask)
-    branches = build_branches(skel)
-    metrics = [branch_metrics(b, dist, vs) for b in branches]
-    labels = classify_branches(metrics, params)
-    spine_idx = [i for i, lab in enumerate(labels) if lab == "spine"]
-    dendrite_mask, spine_mask = compartment_masks(mask, skel, branches, spine_idx)
+    edt = ndi.distance_transform_edt(mask, sampling=spacing)
+    branches = build_branches(skel, spacing)
+    labels = np.zeros(mask.shape, np.uint8)
+    for b in branches:
+        labels[tuple(b["voxels"].T)] = 1
+    rows = []
+    for b in branches:
+        m = branch_metrics(b, edt)
+        if classify_branch(b["free_ends"], m, params) != "spine":
+            continue
+        vox = m["voxels"]
+        keep = vox[:-1] if (b["junction_end"] and len(vox) > 1) else vox
+        labels[tuple(keep.T)] = 2
+        cen = (vox.mean(axis=0) - 2) * np.asarray(spacing)
+        rows.append({
+            "length_um": m["length_um"],
+            "neck_radius_um": m["neck_radius_um"],
+            "head_radius_um": m["head_radius_um"],
+            "head_neck_ratio": m["head_neck_ratio"],
+            "mean_radius_um": m["mean_radius_um"],
+            "centroid_um": [round(float(c), 4) for c in cen],
+        })
+    dend, spine = compartment_masks(mask, skel, labels)
+    sl = tuple(slice(2, -2) for _ in range(3))
     return {
-        "dendrite_mask": dendrite_mask,
-        "spine_mask": spine_mask,
-        "branches": branches,
-        "metrics": metrics,
-        "labels": labels,
-        "n_spines": len(spine_idx),
+        "dendrite_mask": dend[sl],
+        "spine_mask": spine[sl],
+        "rows": rows,
+        "n_spines": len(rows),
+        "spacing": spacing,
     }
 
 
 def mesh_of(mask, spacing):
-    verts, faces, _, _ = marching_cubes(mask.astype(float), level=0.5, spacing=tuple(spacing))
+    verts, faces, _, _ = marching_cubes(np.asarray(mask, float), level=0.5, spacing=tuple(spacing))
     return (verts, faces)
 
 
@@ -41,7 +58,7 @@ def launch_viewer(input_path, outdir, config_path=None):
     from magicgui import magicgui
 
     params = load_params(config_path)
-    mask, spacing = load_mask(input_path, params["voxel_size_um"])
+    mask, spacing = sio.load_mask(input_path, params["voxel_size_um"])
     state = {"params": dict(params)}
 
     viewer = napari.Viewer(ndisplay=3)
@@ -75,9 +92,8 @@ def launch_viewer(input_path, outdir, config_path=None):
     @magicgui(call_button="Export results (TIF masks + STL surfaces + metrics)")
     def export():
         res = segment(mask, spacing, state["params"])
-        summary = write_outputs(
-            outdir, mask, spacing, res["dendrite_mask"], res["spine_mask"],
-            res["branches"], res["metrics"], res["labels"], state["params"],
+        summary = export_all(
+            outdir, res["dendrite_mask"], res["spine_mask"], res["spacing"], res["rows"], state["params"]
         )
         viewer.status = f"Exported to {outdir}: {summary['n_spines']} spines"
 
@@ -93,7 +109,7 @@ def main(argv=None):
     parser.add_argument("--outdir", required=True)
     parser.add_argument("--config", default=None)
     args = parser.parse_args(argv)
-    Path(args.outdir).mkdir(parents=True, exist_ok=True)
+    os.makedirs(args.outdir, exist_ok=True)
     launch_viewer(args.input, args.outdir, args.config)
 
 
