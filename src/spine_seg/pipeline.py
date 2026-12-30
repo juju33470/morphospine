@@ -30,7 +30,11 @@ def load_params(config_path=None, voxel_size=None):
 
 def run(input_path, outdir, config_path=None, voxel_size=None):
     params = load_params(config_path, voxel_size)
-    mask, spacing = sio.load_mask(input_path, params["voxel_size_um"])
+    mask, spacing = sio.load_mask(
+        input_path, params["voxel_size_um"],
+        smooth_iterations=params.get("smooth_iterations", 0),
+        smooth_lambda=params.get("smooth_lambda", 0.5),
+    )
     mask = np.pad(mask, 2)
     skel = compute_skeleton(mask)
     edt = ndi.distance_transform_edt(mask, sampling=spacing)

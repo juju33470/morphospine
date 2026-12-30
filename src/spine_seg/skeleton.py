@@ -36,6 +36,10 @@ def build_branches(skel, spacing=(1.0, 1.0, 1.0)):
                          "junction_end": bool(deg[path[-1]] >= 3)})
 
     for n in sorted(c for c in coords if is_node[c]):
+        if not nbrs[n]:
+            branches.append({"voxels": np.array([n]), "steps": np.array([]), "free_ends": 0,
+                             "junction_end": False})
+            continue
         for nb in sorted(nbrs[n]):
             if (n, nb) in seen_edges:
                 continue

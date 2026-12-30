@@ -15,9 +15,7 @@ Reproducible geometric segmentation of dendrites versus dendritic spines from an
 Python 3.12 requis. Environnement reproductible figé (recommandé) :
 
 ```bash
-conda env create -f environment.yml   # ou : python3.12 -m venv .venv
-pip install -r requirements-lock.txt
-pip install -e .[test]                # +[gui] pour l'interface visuelle
+python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements-lock.txt && pip install -e .[gui,test]
 ```
 
 ## Usage
@@ -29,6 +27,26 @@ python scripts/run_pipeline.py --input dendrite.tif --outdir results
 ```
 
 Outputs: `dendrite_mask.tif`, `spine_mask.tif`, `dendrite_surface.stl`, `spines_surface.stl`, `spine_metrics.csv`, `params_snapshot.json`, `summary.json`.
+
+## Interface utilisateur
+
+Deux niveaux :
+
+- CLI `morphospine` : reproductible, scriptable, recommandé pour la publication.
+- Viewer interactif `morphospine-view` (Napari, rendu 3D) : sliders visuels pour les 4 seuils (longueur max, rayon de tête min, ratio tête/cou, longueur de branche min), re-segmentation en direct, bouton d'export.
+
+```bash
+morphospine-view --input surface.stl --outdir results/
+```
+
+## Workflow complet (compatible Imaris 10 et 11)
+
+1. Dans Imaris (10 ou 11) : surfaçage grossier du neurone Thy1, export du maillage en STL (format ouvert, identique en v10/v11).
+2. Segmentation : `morphospine --input surface.stl --outdir results/` ou réglage visuel avec `morphospine-view`.
+3. Export : `dendrite_mask.tif`, `spine_mask.tif` (TIF universel), surfaces STL, `spine_metrics.csv`.
+4. Réimport dans Imaris 10 ou 11 : ouvrir chaque masque TIF comme canal, créer une surface par canal, puis quantifier les canaux magenta/cyan par colocalisation sur chaque compartiment.
+
+Compatibilité : l'échange se fait uniquement via des formats ouverts (STL, TIF, CSV), lisibles identiquement par Imaris 10 et 11. Ne pas écrire de `.ims` directement (format dépendant de la version).
 
 ## Re-import into Imaris
 

@@ -6,7 +6,7 @@ MESH_EXT = (".stl", ".vtk", ".ply", ".obj")
 TIF_EXT = (".tif", ".tiff")
 
 
-def load_mask(path, voxel_size_um):
+def load_mask(path, voxel_size_um, smooth_iterations=0, smooth_lambda=0.5):
     """Load a binary mask. Returns (mask[bool], spacing tuple in um)."""
     ext = os.path.splitext(str(path))[1].lower()
     spacing = (float(voxel_size_um),) * 3
@@ -16,7 +16,10 @@ def load_mask(path, voxel_size_um):
         return mask, spacing
     if ext in MESH_EXT:
         import trimesh
+        from .mesh_ops import smooth_mesh
         mesh = trimesh.load(path, force="mesh")
+        if smooth_iterations > 0:
+            mesh = smooth_mesh(mesh, smooth_iterations, smooth_lambda)
         vox = mesh.voxelized(float(voxel_size_um)).fill()
         return np.asarray(vox.matrix, dtype=bool), spacing
     raise ValueError(f"Unsupported input format: {ext}")
