@@ -62,6 +62,48 @@ pytest
 
 The end-to-end test builds a synthetic dendrite (cylinder radius 0.5 um, height 10 um, 5 spines with 0.15 um necks and 0.4 um heads) and checks 3 <= n_spines <= 7.
 
+## End-to-end workflow
+
+### 1. In Imaris (10 or 11)
+
+Build the coarse Thy1 surface with the standard surfacage.
+
+Export the surface as STL (File > Export > Surface as STL) — or mask it into a channel (Surface > Mask All) and save the .ims.
+
+### 2. Segment with MorphoSpine
+
+CLI (reproducible, recommended for publications):
+
+```bash
+morphospine --input surface.stl --outdir results/ --voxel-size 0.1
+```
+
+Interactive threshold tuning (Napari 3D viewer with sliders):
+
+```bash
+morphospine-view --input surface.stl --outdir results/
+```
+
+Direct .ims in/out (experimental, method: shaft_first):
+
+```bash
+morphospine-ims --ims file.ims --surface surface.wrl --out result.ims
+```
+
+Outputs in results/: dendrite_mask.tif, spine_mask.tif, dendrite_surface.stl, spines_surface.stl, spine_metrics.csv (per-spine length, neck/head radii, ratio, centroid), params_snapshot.json, summary.json.
+
+### 3. Back in Imaris (10 or 11)
+
+Open each TIF mask as a new channel, create one surface per channel (threshold 128).
+
+Quantify the magenta/cyan channels per compartment with Colocalization / Find Spots within Surface.
+
+### 4. Validation against Imaris Filament (optional)
+
+```bash
+python scripts/evaluate.py --ims file.ims --csv results/spine_metrics.csv --origin Z Y X --size Z Y X
+```
+
 ## Reproducibility
 
 Thresholds live in `config/default_params.yaml` and are versioned with the code; each run writes `params_snapshot.json`. The pipeline has no randomness and is deterministic for a given input and parameters.
