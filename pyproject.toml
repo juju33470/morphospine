@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "morphospine"
+version = "0.1.0"
+description = "Reproducible geometric segmentation of dendrites and dendritic spines from Imaris surfaces"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-image",
+    "trimesh",
+    "manifold3d",
+    "pandas",
+    "pyyaml",
+    "tifffile",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+morphospine = "spine_seg.pipeline:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
