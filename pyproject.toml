@@ -21,9 +21,11 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+gui = ["napari", "magicgui", "PyQt5"]
 
 [project.scripts]
 morphospine = "spine_seg.pipeline:main"
+morphospine-view = "spine_seg.viewer:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

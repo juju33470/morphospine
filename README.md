@@ -12,8 +12,12 @@ Reproducible geometric segmentation of dendrites versus dendritic spines from an
 
 ## Installation
 
+Python 3.12 requis. Environnement reproductible figé (recommandé) :
+
 ```bash
-pip install -e .[test]
+conda env create -f environment.yml   # ou : python3.12 -m venv .venv
+pip install -r requirements-lock.txt
+pip install -e .[test]                # +[gui] pour l'interface visuelle
 ```
 
 ## Usage
