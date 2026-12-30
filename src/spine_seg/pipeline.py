@@ -12,7 +12,7 @@ from .skeleton import branch_metrics, build_branches, compartment_masks, compute
 DEFAULT_CONFIG = os.path.join(os.path.dirname(__file__), "..", "..", "config", "default_params.yaml")
 DEFAULTS = {
     "voxel_size_um": 0.1, "smooth_iterations": 2, "smooth_lambda": 0.5,
-    "spine_max_length_um": 3.0, "spine_min_head_radius_um": 0.15,
+    "spine_max_length_um": 3.0, "spine_min_head_radius_um": 0.25,
     "spine_head_neck_ratio": 1.3, "min_branch_length_um": 0.2,
 }
 
