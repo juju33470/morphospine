@@ -77,3 +77,17 @@ python scripts/evaluate.py --ims file.ims --csv results/spine_metrics.csv --orig
 ```
 
 Requires `h5py`.
+
+## Imaris workflow: `morphospine-ims` (experimental)
+
+1. In Imaris, create the surface. Then either export it (`.wrl`, `.stl`, `.ply`, `.obj`) or use Mask All to write it into a new channel and save the `.ims`.
+2. Run:
+
+```bash
+pip install -e ".[gui]"
+morphospine-ims --ims file.ims --surface surface.wrl --out result.ims
+# or: morphospine-ims --ims file.ims --mask-channel 3 --out result.ims
+```
+
+3. Adjust the sliders, click Segmenter, then export. `--no-gui` skips napari.
+4. `result.ims` is a copy with two extra channels, Dendrite and Spine (0/255). In Imaris, create one surface per channel with threshold 128.
